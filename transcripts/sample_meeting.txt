@@ -1,0 +1,3 @@
+{
+    "transcript": "John: OK team, for the Q4 launch, I need Sarah to handle the press release. It needs to be ready by next Friday. Mike: I will take the action item to update the slides with the new revenue projections. John: Perfect. Meeting adjourned."
+}
