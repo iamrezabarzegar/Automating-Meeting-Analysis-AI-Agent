@@ -1,109 +1,19 @@
-# AI Agent for Automated Meeting Analysis
+# Meeting Transcript Analysis
 
-This project presents an AI agent designed to automate the process of analyzing meeting transcripts. The agent can extract key information such as summaries, action items, and topics discussed, making meeting follow-ups more efficient and organized.
+A September 2025 Python prototype by Reza Barzegar. It reads a transcript, retrieves relevant indexed text for a summary, extracts a structured follow-up record, and returns a report with the result of sending the record to Notion.
 
----
+The [project report](docs/Meeting%20Transcript%20Analysis%20-%20Project%20Report.pdf) presents the workflow, offline checks, and limitations.
 
-## 📜 Project Description
+## Workflow
 
-In today's fast-paced work environment, keeping track of meeting outcomes can be challenging. This AI agent addresses that problem by leveraging Large Language Models (LLMs) to process raw meeting transcripts. By providing a transcript, the agent can generate a concise summary, identify actionable tasks, and categorize discussion points, saving valuable time and ensuring that no critical information is lost.
+1. `index_transcript.py` splits the configured transcript at a 1,500-character limit with a 200-character overlap target, then stores embeddings in Chroma. Ollama runs the configured `llama3` model locally.
+2. `main.py` connects four stages in order. The summary uses retrieved context, extraction reads the incoming transcript, publication assembles a task request, and the final stage reports the summary and publication status.
+3. `server.py` serves the workflow with FastAPI and LangServe at `/synapse`. `client.py` demonstrates the service request and prints the returned report.
 
-The core of the project is built using Python and relies on the powerful capabilities of LLMs accessed via APIs. It demonstrates a practical application of AI in enhancing productivity and business communication.
+## Publication scope
 
----
+The extractor returns at most one action per transcript. It supplies a title, assignee name, and description, and the publication adapter adds the initial status. The destination expects a page title, plain-text assignee, and a select status.
 
-## ✨ Key Features
+The standard run and the standalone publication test can create real Notion records when configured. Use an HTTP substitute and a synthetic transcript for offline checks. The workflow can publish the same action again when replayed. A missing structured response or a connection failure without an HTTP response can interrupt report assembly.
 
--   **Automated Summarization**: Generates brief and coherent summaries of long meeting transcripts.
--   **Action Item Extraction**: Identifies and lists tasks, decisions, and follow-up actions assigned during the meeting.
--   **Topic and Keyword Identification**: Extracts the main topics and relevant keywords from the discussion.
--   **Modular Design**: The agent is built with separate functions for each analysis task, making it easy to extend or customize.
--   **LLM Integration**: Seamlessly connects with a Large Language Model API (like OpenAI's GPT series) to perform natural language understanding tasks.
-
----
-
-## 🚀 Getting Started
-
-To run this project locally, you will need to set up your environment and provide an API key for the language model.
-
-### Prerequisites
-
--   Python 3.8+
--   An API key from an LLM provider (e.g., OpenAI).
-
-### Installation
-
-1.  **Clone the repository**:
-    ```bash
-    git clone <your-repository-url>
-    cd <your-repository-name>
-    ```
-
-2.  **Install the necessary libraries**:
-    The primary dependency is the client library for your chosen LLM. For OpenAI, you would install:
-    ```bash
-    pip install openai
-    ```
-
-3.  **Configure your API Key**:
-    It is recommended to set your API key as an environment variable to keep it secure.
-
-    -   **On macOS/Linux**:
-        ```bash
-        export OPENAI_API_KEY='your-api-key-here'
-        ```
-    -   **On Windows**:
-        ```bash
-        setx OPENAI_API_KEY "your-api-key-here"
-        ```
-    Restart your terminal or IDE for the environment variable to be loaded.
-
----
-
-## 🛠️ Usage
-
-1.  **Prepare your transcript**: Save your meeting transcript as a plain text string in the `main.py` file.
-    ```python
-    transcript = """
-    Alice: Good morning, everyone. Let's start with the Q3 marketing report. Bob, can you give us an update?
-    Bob: Sure. The campaign performance was up 15%...
-    ...
-    """
-    ```
-
-2.  **Run the script**:
-    Execute the main script from your terminal:
-    ```bash
-    python main.py
-    ```
-
-3.  **View the output**:
-    The agent will print the generated summary, action items, and topics directly to the console.
-
----
-
-## 💻 Code Structure
-
-The project is contained within a single Python script (`main.py`) for simplicity. The key components are:
-
--   **`get_completion(prompt, model)`**: A helper function to send prompts to the LLM and receive responses.
--   **Analysis Functions**:
-    -   `summarize(transcript)`: Creates a summary of the meeting.
-    -   `get_action_items(transcript)`: Extracts a list of action items.
-    -   `get_topics(transcript)`: Identifies discussion topics.
--   **Main execution block**:
-    -   Loads the transcript.
-    -   Calls the analysis functions.
-    -   Prints the results in a structured format.
-
----
-
-## 🤝 Contributing
-
-Contributions, issues, and feature requests are welcome. Feel free to check the issues page if you want to contribute.
-
----
-
-## 📄 License
-
-This project is distributed under the MIT License. See the `LICENSE` file for more information.
+The source does not include a pinned dependency manifest or measured extraction accuracy. The service expects the local model and an index containing the context relevant to the incoming transcript.
