@@ -1,6 +1,18 @@
-\.env
+# Local secrets
 .env
-venv/
 
-/.idea/
+# Python
 __pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local data written by index_transcript.py and examples/offline_check.py
+vector_store/
+offline_output/
+
+# Jupyter, editors and operating systems
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
