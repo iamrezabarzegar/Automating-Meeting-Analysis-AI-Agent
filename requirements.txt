@@ -1,0 +1,18 @@
+# Tested on 11 December 2026 with Python 3.11 and the versions in parentheses.
+# graph_nodes.py imports langchain.prompts, which LangChain 1.0 removed, so the
+# LangChain packages stay below 1.0.
+langchain>=0.3,<1.0                  # (0.3.30)
+langchain-core>=0.3,<1.0             # (0.3.86)
+langchain-community>=0.3,<1.0        # (0.3.31)
+langchain-ollama>=0.3,<1.0           # (0.3.10)
+langchain-text-splitters>=0.3,<1.0   # (0.3.11)
+langgraph>=0.2,<1.0                  # (0.6.11)
+langserve[server]>=0.3,<1.0          # (0.3.3)
+chromadb>=0.5                        # (1.5.9)
+fastapi                              # (0.167.0)
+uvicorn                              # (0.38 or later)
+python-dotenv
+requests
+# for examples/offline_check.py only
+httpx
+matplotlib
