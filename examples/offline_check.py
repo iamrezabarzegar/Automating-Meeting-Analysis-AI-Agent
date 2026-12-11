@@ -234,6 +234,8 @@ def main():
     line = next((l for l in text.splitlines() if l.startswith("Error:")), text)
     cases.append(("HTTP rejection with response (400)", n, kind, line))
     n, kind, text = run(TASK, "connection")
+    if kind == "report":
+        text = next((l for l in text.splitlines() if l.startswith("Error:")), text)
     cases.append(("Connection error without response", n, kind, text))
     n1, _, _ = run(TASK, "success")
     n2, kind, _ = run(TASK, "success")
