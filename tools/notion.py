@@ -83,11 +83,13 @@ def create_notion_task(task_title: str, assignee_name: str, task_description: st
         return f"Success: Task '{task_title}' created in Notion with ID: {page_id}."
     except requests.exceptions.RequestException as e:
         # This will now print the specific error message from Notion's API
+        # A response with an error status counts as false, so compare it with None.
+        if e.response is None:
+            return f"Error: Failed to create Notion task. No response from Notion: {e}"
         error_details = "No response body."
-        if e.response:
+        if e.response.content:
             try:
                 error_details = e.response.json()
-            except json.JSONDecodeError:
+            except ValueError:
                 error_details = e.response.text
         return f"Error: Failed to create Notion task. Status Code: {e.response.status_code}. Details: {error_details}"
-
