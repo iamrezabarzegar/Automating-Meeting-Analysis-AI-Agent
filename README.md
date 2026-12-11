@@ -48,15 +48,15 @@ The task description becomes a paragraph in the page body.
 
 The original runs depended on a local Llama 3 model and a private Notion workspace, so I wrote [`examples/offline_check.py`](examples/offline_check.py) to repeat the important paths without either. It runs the project's code unchanged with two substitutes: a small local server answers the Ollama API with fixed replies (every summary it returns starts with `[simulated]`), and a recorder takes the place of the HTTP call to Notion, so nothing leaves the machine. It indexes the sample transcript into a temporary Chroma store, runs seven cases through the compiled workflow and calls the FastAPI service once.
 
-| Case | Notion requests | Outcome |
+| Case | Notion requests | Result |
 |---|---|---|
-| One structured action | 1 | report |
-| No-action marker | 0 | report |
-| Missing assignee | n/a | schema check |
-| No structured model result (reply is not valid JSON) | 0 | stopped |
-| HTTP rejection with response (400) | 1 | report |
-| Connection error without response | 1 | stopped |
-| Same structured action submitted twice | 2 | report |
+| One structured action | 1 | Report with the summary and a success line; fields mapped as above |
+| No-action reply (`NO MORE TASKS`) | 0 | Report says that no action items were extracted |
+| Record without an assignee | n/a | The schema rejects it with a `ValidationError` |
+| Reply that is not valid JSON | 0 | Extraction raises `OutputParserException`; no report |
+| Notion rejects the request (HTTP 400) | 1 | Report with the status code and Notion's error message |
+| Connection fails, no response | 1 | Report with an error line saying that Notion did not answer |
+| Same action submitted twice | 2 | One request per run; nothing detects the repeat |
 
 The successful case produced exactly one request, with every field in the place the mapping above shows. Through FastAPI and LangServe, `/synapse/invoke` answered HTTP 200 with the same report. These results are from a run on 11 December 2026 (Python 3.11, LangChain 0.3.30, LangGraph 0.6.11, LangServe 0.3.3, Chroma 1.5.9, Linux, 13 s).
 
@@ -64,10 +64,10 @@ The successful case produced exactly one request, with every field in the place 
 
 *Input and returned report in the successful case of the offline check. The model replies are simulated; the report is assembled by the project's own code.*
 
-The failure cases matter as much as the successful one:
+The failure cases matter as much as the successful one. The offline check found two faults in the error handling, which I fixed; the table above shows the fixed behavior:
 
-- **Rejected request.** When Notion answers with an error status, the report line carries the status code but says `Details: No response body.` The handler tests `if e.response:`, and a `requests` response with an error status evaluates as false, so the error body is never read.
-- **No response at all.** When the connection fails, the handler reads `e.response.status_code` on a response that does not exist. The resulting `AttributeError` stops the run before the report is assembled.
+- **Rejected request.** When Notion answers with an error status, the report line carries the status code and Notion's error message. The original handler tested `if e.response:`, and a `requests` response with an error status evaluates as false, so it printed `Details: No response body.` and never read the error. In December 2026 I changed the test to compare the response with `None`.
+- **No response at all.** When the connection fails, the report now says that Notion did not answer. The original handler read `e.response.status_code` on a response that did not exist, and the resulting `AttributeError` stopped the run before the report was assembled.
 - **Unusable model reply.** A reply that is not valid JSON makes the extraction stage raise, and the report is lost as well.
 - **Repeated runs.** Running the same transcript twice files the same task twice. Nothing checks for earlier submissions.
 
@@ -130,7 +130,6 @@ The notebook contains the same code with my explanations and three captures of t
 
 - The extraction stage returns at most one task per transcript, although the publication stage can loop over a list. A meeting with several tasks files only one.
 - A well-formed record can still name the wrong task or the wrong person. I have no measured accuracy for the summaries or the extracted tasks, and no runtime measurements with the real model.
-- The error handling of the Notion request loses the error details of a rejected request and crashes when there is no response, as described above.
 - There is no check for tasks that were already filed.
 - `transcripts/sample_meeting.txt` holds the transcript inside a JSON object, and the code reads the file as plain text, so the braces and the key are part of what the model sees.
 - `main.py` ends by pointing to LangSmith, but a trace exists only if LangSmith tracing is configured through its environment variables.
